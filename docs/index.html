@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FootyPulse — EPL + ISL, live. Scores, next fixtures, last results in IST.</title>
+<meta name="description" content="Did my team win, what's live now, when's next? EPL, ISL, I-League and Europe's big leagues on one page, kickoffs in IST. Live data from TheSportsDB.">
+<style>
+:root{
+  --bg:#0A0A0B; --surface:#16181D; --surface2:#1E2128; --line:#262A33;
+  --text:#F5F5F4; --muted:#A1A1AA; --accent:#22C55E; --accent-dim:rgba(34,197,94,.14);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0 8px}
+.logo{font-weight:800;letter-spacing:-.02em;font-size:1.15rem;color:var(--text);text-decoration:none}
+.logo .dot{color:var(--accent)}
+.navlinks{display:flex;gap:18px;font-size:.92rem}
+.navlinks a{color:var(--muted);text-decoration:none}
+.navlinks a:hover{color:var(--text)}
+h1{font-size:clamp(2.6rem,7.5vw,5.2rem);line-height:.98;letter-spacing:-.035em;margin:28px 0 14px;font-weight:850}
+h1 .green{color:var(--accent)}
+.lede{color:var(--muted);font-size:clamp(1.02rem,2.4vw,1.22rem);max-width:44rem;margin:0 0 10px}
+.lede strong{color:var(--text)}
+h2{font-size:1.35rem;letter-spacing:-.02em;margin:44px 0 14px}
+h2 .sub{display:block;font-size:.92rem;color:var(--muted);font-weight:400;letter-spacing:0;margin-top:4px}
+/* hero */
+.hero{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 60% 90% at 85% -10%,rgba(34,197,94,.20),transparent 60%),
+  linear-gradient(160deg,var(--surface2),var(--surface));
+  border:1px solid var(--line);border-radius:24px;padding:clamp(22px,4vw,40px);margin-top:26px}
+.hero::after{content:"";position:absolute;right:-90px;top:50%;width:320px;height:320px;
+  border:2px solid rgba(245,245,244,.10);border-radius:50%;transform:translateY(-50%);pointer-events:none}
+.hero::before{content:"";position:absolute;right:70px;top:0;bottom:0;width:2px;
+  background:rgba(245,245,244,.07);pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 9px rgba(34,197,94,0)}}
+.hero-match{display:flex;align-items:center;gap:clamp(14px,4vw,44px);margin:20px 0 6px;flex-wrap:wrap;position:relative;z-index:1}
+.team{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-width:110px;flex:1}
+.team img{width:clamp(64px,12vw,96px);height:clamp(64px,12vw,96px);object-fit:contain;
+  background:rgba(245,245,244,.94);border-radius:50%;padding:10px}
+.team .name{font-weight:750;font-size:clamp(1.05rem,3vw,1.5rem);letter-spacing:-.02em}
+.vs{font-size:.95rem;font-weight:800;color:var(--muted);letter-spacing:.2em}
+.countdown{font-variant-numeric:tabular-nums;font-size:clamp(1.9rem,6vw,3.4rem);font-weight:850;
+  letter-spacing:-.03em;color:var(--accent);margin:10px 0 2px;position:relative;z-index:1}
+.countdown small{display:block;font-size:.82rem;font-weight:600;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted)}
+.hero-meta{color:var(--muted);position:relative;z-index:1}
+.hero-meta strong{color:var(--text)}
+/* live strip */
+.live-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.live-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.live-card .league{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.live-card .row{display:flex;justify-content:space-between;gap:12px;font-weight:650;margin-top:8px}
+.score{font-variant-numeric:tabular-nums;font-weight:850;transition:transform .45s cubic-bezier(.2,1.6,.4,1),color .45s}
+.score.morph{transform:scale(1.35);color:var(--accent)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);
+  padding:22px;color:var(--muted)}
+.empty strong{color:var(--text)}
+/* switcher */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  border-radius:999px;padding:8px 16px;font:inherit;font-size:.92rem;font-weight:650;cursor:pointer;
+  transition:background .25s,color .25s,border-color .25s,transform .15s}
+.chip:hover{color:var(--text);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#06130B}
+/* league cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+@media(max-width:400px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px;transition:border-color .3s,box-shadow .3s,transform .3s}
+.card:hover{transform:translateY(-2px)}
+.card.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 18px 40px -24px rgba(34,197,94,.45)}
+.card.fav{box-shadow:inset 3px 0 0 var(--accent)}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
+.card-head .code{font-weight:850;letter-spacing:.06em}
+.card-head .lname{color:var(--muted);font-size:.86rem;text-align:right}
+.label{font-size:.74rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.label:first-of-type{margin-top:0}
+.match{display:flex;align-items:center;gap:10px}
+.match img{width:34px;height:34px;object-fit:contain;background:rgba(245,245,244,.94);border-radius:50%;padding:4px;flex:none}
+.match .teams{font-weight:700;letter-spacing:-.01em}
+.match .score{margin-left:auto;font-size:1.25rem}
+.when{color:var(--muted);font-size:.92rem;margin-top:6px}
+.when strong{color:var(--accent);font-variant-numeric:tabular-nums}
+.star{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--muted);
+  border-radius:999px;padding:4px 11px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;margin-top:12px}
+.star:hover{color:var(--text)}
+.star[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+/* team search */
+.search{display:flex;gap:10px;flex-wrap:wrap}
+.search input{flex:1;min-width:220px;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;color:var(--text);font:inherit;padding:13px 16px}
+.search input::placeholder{color:var(--muted)}
+.btn{appearance:none;border:0;background:var(--accent);color:#06130B;font:inherit;font-weight:800;
+  border-radius:12px;padding:13px 22px;cursor:pointer;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.team-result{margin-top:16px}
+.banner{display:none;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);
+  color:#FCD34D;border-radius:12px;padding:13px 16px;margin:18px 0 0;font-size:.95rem}
+.banner.show{display:block}
+.error{display:none;background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.45);
+  color:#FCA5A5;border-radius:12px;padding:16px 18px;margin:18px 0 0}
+.error.show{display:block}
+.updated{color:var(--muted);font-size:.88rem;margin-top:12px;font-variant-numeric:tabular-nums}
+footer{margin-top:56px;border-top:1px solid var(--line);padding-top:22px;color:var(--muted);font-size:.92rem}
+footer strong{color:var(--text)}
+.skeleton{color:var(--muted)}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./">FootyPulse<span class="dot">.</span></a>
+    <div class="navlinks">
+      <a href="#live">Live</a><a href="#leagues">Leagues</a><a href="#team">Team search</a>
+      <a href="https://github.com/judd69/footypulse">GitHub</a>
+    </div>
+  </nav>
+
+  <h1>Did my team win?<br>What's live? <span class="green">When's next?</span></h1>
+  <p class="lede">Every football weekend in India asks the same three questions — and the answers
+  live in three different apps. FootyPulse puts the <strong>Premier League and the ISL first</strong>,
+  with the I-League and Europe's big leagues beside them, every kickoff in <strong>IST</strong>.</p>
+
+  <div id="banner" class="banner" role="status"></div>
+  <div id="fatal" class="error" role="alert"></div>
+
+  <section class="hero" aria-label="Next fixture">
+    <span class="eyebrow"><span class="pulse" aria-hidden="true"></span><span id="hero-eyebrow">Next up</span></span>
+    <div id="hero-body"><p class="skeleton">Loading the next fixture from TheSportsDB…</p></div>
+  </section>
+
+  <h2 id="live">Live now
+    <span class="sub">Soccer only, filtered from TheSportsDB's all-sports livescore feed. Refreshes every 60 seconds.</span>
+  </h2>
+  <div id="live-body"><p class="skeleton">Checking what's live…</p></div>
+  <p class="updated" id="updated" aria-live="polite"></p>
+
+  <h2 id="leagues">Leagues
+    <span class="sub">Next fixture and last result per league. Star a team and its card stays highlighted on this device.</span>
+  </h2>
+  <div class="chips" id="chips" role="group" aria-label="Choose a league"></div>
+  <div class="grid" id="cards"><p class="skeleton">Loading leagues…</p></div>
+
+  <h2 id="team">Team search
+    <span class="sub">Any soccer team in TheSportsDB — try East Bengal, Manchester United, Mohun Bagan.</span>
+  </h2>
+  <form class="search" id="team-form">
+    <input id="team-input" type="search" placeholder="Team name…" aria-label="Team name" autocomplete="off">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="team-result" id="team-result" aria-live="polite"></div>
+
+  <footer>
+    <p><strong>Honest data:</strong> scores and fixtures come from
+    <a href="https://www.thesportsdb.com">TheSportsDB</a> on its public test key, which returns
+    <strong>one next and one past event per league</strong> — so each card shows the feed's next
+    game, not a full fixture list, and nothing here is padded or invented. There is
+    <strong>no standings table</strong>: that endpoint returns empty on the test key. Live scores
+    are the provider feed, not official timing. Kickoffs are shown in IST (Asia/Kolkata) with UTC
+    beside them. If the feed is unreachable, this page says so instead of showing sample scores.</p>
+    <p>Built with Java (CLI + this page) by <a href="https://github.com/judd69">Jude Davies</a> ·
+    <a href="https://github.com/judd69/footypulse">github.com/judd69/footypulse</a></p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const API = "https://www.thesportsdb.com/api/v1/json/123";
+const LEAGUES = [
+  {code:"EPL", id:4328, name:"English Premier League"},
+  {code:"ISL", id:4791, name:"Indian Super League"},
+  {code:"ILEAGUE", id:4797, name:"Indian Football League"},
+  {code:"LALIGA", id:4335, name:"Spanish La Liga"},
+  {code:"BUNDESLIGA", id:4331, name:"German Bundesliga"},
+  {code:"SERIEA", id:4332, name:"Italian Serie A"},
+  {code:"LIGUE1", id:4334, name:"French Ligue 1"},
+  {code:"UCL", id:4480, name:"UEFA Champions League"},
+  {code:"CHAMPIONSHIP", id:4329, name:"English League Championship"}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let selected = new URLSearchParams(location.search).get("league")?.toUpperCase() || "ALL";
+if (selected !== "ALL" && !LEAGUES.some(l => l.code === selected)) selected = "ALL";
+let favourite = localStorage.getItem("footypulse-fav") || "";
+let leagueData = new Map();   // code -> {next:[], past:[]}
+let heroKickoff = null;
+let prevLiveScores = new Map();
+
+const istFmt = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata",
+  weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false});
+const utcFmt = new Intl.DateTimeFormat("en-GB", {timeZone:"UTC",
+  hour:"2-digit", minute:"2-digit", hour12:false});
+
+function kickoffOf(e){
+  if (!e) return null;
+  const ts = e.strTimestamp || (e.dateEvent ? e.dateEvent + "T" + (e.strTime || "00:00:00") : null);
+  if (!ts) return null;
+  const d = new Date(ts.endsWith("Z") ? ts : ts + "Z"); // feed timestamps are UTC
+  return isNaN(d) ? null : d;
+}
+function kickoffLabel(e){
+  const d = kickoffOf(e);
+  if (!d) return "kickoff time not in feed";
+  return istFmt.format(d) + " IST (" + utcFmt.format(d) + " UTC)";
+}
+function countdownText(d){
+  const ms = d - Date.now();
+  if (ms <= 0) return "kicked off";
+  const s = Math.floor(ms/1000), days = Math.floor(s/86400),
+        h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), sec = s%60;
+  const pad = n => String(n).padStart(2,"0");
+  return (days ? days + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(sec);
+}
+async function getJson(path){
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const text = await r.text();
+  if (!text.trim()) throw new Error("empty response");
+  return JSON.parse(text);
+}
+const eventsOf = d => d.events || d.results || d.livescore || [];
+
+function badge(url, alt){
+  return url ? `<img src="${esc(url)}" alt="${esc(alt)} badge" loading="lazy">` : "";
+}
+function starBtn(team){
+  const on = favourite === team;
+  return `<button class="star" data-star="${esc(team)}" aria-pressed="${on}">` +
+    (on ? "★ Favourite" : "☆ Star " + esc(team)) + `</button>`;
+}
+function matchLine(e, showScore){
+  const score = (e.intHomeScore != null && e.intAwayScore != null)
+    ? `<span class="score">${esc(e.intHomeScore)}-${esc(e.intAwayScore)}</span>` : "";
+  return `<div class="match">${badge(e.strHomeTeamBadge, e.strHomeTeam)}
+    <span class="teams">${esc(e.strHomeTeam)} vs ${esc(e.strAwayTeam)}</span>
+    ${showScore ? score : ""}${badge(e.strAwayTeamBadge, e.strAwayTeam)}</div>`;
+}
+function metaLine(e){
+  const bits = [e.strVenue, e.intRound ? "round " + e.intRound : null].filter(Boolean);
+  return bits.length ? " · " + esc(bits.join(" · ")) : "";
+}
+
+/* ---------------- hero ---------------- */
+function renderHero(){
+  const pool = [];
+  for (const l of LEAGUES){
+    if (selected !== "ALL" && l.code !== selected) continue;
+    const next = (leagueData.get(l.code)?.next || [])[0];
+    if (next && kickoffOf(next)) pool.push({league:l, e:next});
+  }
+  pool.sort((a,b) => kickoffOf(a.e) - kickoffOf(b.e));
+  const body = $("hero-body");
+  if (!pool.length){
+    heroKickoff = null;
+    $("hero-eyebrow").textContent = "Next up";
+    body.innerHTML = `<p class="skeleton">No upcoming fixture in the feed for ` +
+      (selected === "ALL" ? "the tracked leagues" : esc(selected)) + ` right now.</p>`;
+    return;
+  }
+  const {league, e} = pool[0];
+  heroKickoff = kickoffOf(e);
+  $("hero-eyebrow").textContent = "Next up · " + league.code + " — " + league.name;
+  body.innerHTML = `
+    <div class="hero-match">
+      <div class="team">${badge(e.strHomeTeamBadge, e.strHomeTeam)}
+        <span class="name">${esc(e.strHomeTeam)}</span>${starBtn(e.strHomeTeam)}</div>
+      <div class="vs">VS</div>
+      <div class="team">${badge(e.strAwayTeamBadge, e.strAwayTeam)}
+        <span class="name">${esc(e.strAwayTeam)}</span>${starBtn(e.strAwayTeam)}</div>
+    </div>
+    <div class="countdown"><small>Kickoff in</small><span id="countdown">${countdownText(heroKickoff)}</span></div>
+    <p class="hero-meta"><strong>${esc(kickoffLabel(e))}</strong>${metaLine(e)}</p>`;
+  wireStars(body);
+}
+setInterval(() => {
+  const el = $("countdown");
+  if (el && heroKickoff) el.textContent = countdownText(heroKickoff);
+}, 1000);
+
+/* ---------------- live ---------------- */
+function renderLive(feed){
+  const soccer = feed.filter(e => (e.strSport || "").toLowerCase() === "soccer");
+  const body = $("live-body");
+  if (!soccer.length){
+    body.innerHTML = `<div class="empty"><strong>No live soccer right now.</strong>
+      The feed returned ${feed.length} events across other sports (it ignores league
+      filters, so FootyPulse filters to soccer here) — when a game kicks off, it shows
+      in this strip within a minute.</div>`;
+    prevLiveScores = new Map();
+    return;
+  }
+  body.innerHTML = `<div class="live-strip">` + soccer.map(e => {
+    const key = e.idEvent || (e.strHomeTeam + "v" + e.strAwayTeam);
+    const score = `${e.intHomeScore ?? "–"}-${e.intAwayScore ?? "–"}`;
+    const changed = prevLiveScores.has(key) && prevLiveScores.get(key) !== score;
+    prevLiveScores.set(key, score);
+    const minute = e.strProgress ? esc(e.strProgress) + "'" : esc(e.strStatus || "");
+    return `<div class="live-card"><div class="league">● Live · ${esc(e.strLeague || "")} ${minute}</div>
+      <div class="row"><span>${esc(e.strHomeTeam)}</span>
+      <span class="score${changed ? " morph" : ""}">${esc(score)}</span>
+      <span>${esc(e.strAwayTeam)}</span></div></div>`;
+  }).join("") + `</div>`;
+}
+
+/* ---------------- league cards ---------------- */
+function renderChips(){
+  $("chips").innerHTML = ["ALL", ...LEAGUES.map(l => l.code)].map(code =>
+    `<button class="chip" data-league="${code}" aria-pressed="${selected === code}">` +
+    (code === "ALL" ? "All leagues" : code) + `</button>`).join("");
+  $("chips").querySelectorAll("[data-league]").forEach(btn =>
+    btn.addEventListener("click", () => selectLeague(btn.dataset.league)));
+}
+function selectLeague(code){
+  selected = code;
+  const url = new URL(location.href);
+  if (code === "ALL") url.searchParams.delete("league");
+  else url.searchParams.set("league", code);
+  history.replaceState(null, "", url);
+  renderChips(); renderCards(); renderHero();
+}
+function involvesFavourite(e){
+  return e && favourite && (e.strHomeTeam === favourite || e.strAwayTeam === favourite);
+}
+function renderCards(){
+  const shown = LEAGUES.filter(l => selected === "ALL" || l.code === selected);
+  $("cards").innerHTML = shown.map(l => {
+    const d = leagueData.get(l.code);
+    if (!d) return `<article class="card"><div class="card-head">
+      <span class="code">${l.code}</span><span class="lname">${esc(l.name)}</span></div>
+      <p class="skeleton">Couldn't load this league from the feed.</p></article>`;
+    const next = d.next[0], past = d.past[0];
+    const fav = involvesFavourite(next) || involvesFavourite(past);
+    return `<article class="card${selected === l.code ? " selected" : ""}${fav ? " fav" : ""}">
+      <div class="card-head"><span class="code">${l.code}</span>
+      <span class="lname">${esc(l.name)}</span></div>
+      <div class="label">Next fixture</div>
+      ${next ? matchLine(next, false) +
+        `<div class="when"><strong>${esc(kickoffLabel(next))}</strong>${metaLine(next)}</div>` +
+        starBtn(next.strHomeTeam) + " " + starBtn(next.strAwayTeam)
+        : `<div class="when">No next fixture in the feed right now.</div>`}
+      <div class="label">Last result</div>
+      ${past ? matchLine(past, true) +
+        `<div class="when">${esc(kickoffLabel(past))}${metaLine(past)}</div>`
+        : `<div class="when">No past result in the feed right now.</div>`}
+    </article>`;
+  }).join("");
+  wireStars($("cards"));
+}
+function wireStars(root){
+  root.querySelectorAll("[data-star]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      favourite = (favourite === btn.dataset.star) ? "" : btn.dataset.star;
+      if (favourite) localStorage.setItem("footypulse-fav", favourite);
+      else localStorage.removeItem("footypulse-fav");
+      renderCards(); renderHero();
+      const tr = $("team-result"); if (tr) wireStars(tr);
+    }));
+}
+
+/* ---------------- team search ---------------- */
+$("team-form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const name = $("team-input").value.trim();
+  const box = $("team-result");
+  if (!name) return;
+  box.innerHTML = `<p class="skeleton">Searching for ${esc(name)}…</p>`;
+  try {
+    const found = await getJson("/searchteams.php?t=" + encodeURIComponent(name));
+    const team = (found.teams || []).find(t => (t.strSport || "").toLowerCase() === "soccer");
+    if (!team){
+      box.innerHTML = `<div class="empty">No soccer team called <strong>${esc(name)}</strong>
+        in TheSportsDB — check the spelling and try again.</div>`;
+      return;
+    }
+    const [next, last] = await Promise.all([
+      getJson("/eventsnext.php?id=" + team.idTeam).then(eventsOf),
+      getJson("/eventslast.php?id=" + team.idTeam).then(eventsOf)
+    ]);
+    box.innerHTML = `<article class="card">
+      <div class="card-head"><span class="code">${esc(team.strTeam)}</span>
+      <span class="lname">${esc(team.strLeague || "")}</span></div>
+      <div class="match">${badge(team.strBadge, team.strTeam)}
+        <span class="teams">${esc(team.strStadium || "")}${team.strCountry ? ", " + esc(team.strCountry) : ""}</span></div>
+      ${starBtn(team.strTeam)}
+      <div class="label">Next fixture</div>
+      ${next[0] ? matchLine(next[0], false) +
+        `<div class="when"><strong>${esc(kickoffLabel(next[0]))}</strong>${metaLine(next[0])}</div>`
+        : `<div class="when">No next fixture in the feed right now.</div>`}
+      <div class="label">Last result</div>
+      ${last[0] ? matchLine(last[0], true) +
+        `<div class="when">${esc(kickoffLabel(last[0]))}${metaLine(last[0])}</div>`
+        : `<div class="when">No past result in the feed right now.</div>`}
+    </article>`;
+    wireStars(box);
+  } catch (err) {
+    box.innerHTML = `<div class="empty"><strong>Team search failed</strong> (${esc(err.message)}).
+      The feed may be unreachable — FootyPulse won't invent a result. Try again in a minute.</div>`;
+  }
+});
+
+/* ---------------- load + refresh ---------------- */
+async function loadAll(){
+  const failed = [];
+  const jobs = LEAGUES.map(async l => {
+    try {
+      const [next, past] = await Promise.all([
+        getJson("/eventsnextleague.php?id=" + l.id).then(eventsOf),
+        getJson("/eventspastleague.php?id=" + l.id).then(eventsOf)
+      ]);
+      leagueData.set(l.code, {next, past});
+    } catch (err) {
+      leagueData.delete(l.code);
+      failed.push(l.code);
+    }
+  });
+  let liveFeed = null, liveFailed = false;
+  jobs.push(getJson("/livescore.php").then(d => { liveFeed = eventsOf(d); })
+    .catch(() => { liveFailed = true; }));
+  await Promise.all(jobs);
+
+  const banner = $("banner"), fatal = $("fatal");
+  if (leagueData.size === 0 && liveFailed){
+    fatal.textContent = "Couldn't reach TheSportsDB at all, so there's nothing honest to show. " +
+      "No sample scores here — check your connection and refresh.";
+    fatal.classList.add("show");
+    banner.classList.remove("show");
+    $("hero-body").innerHTML = `<p class="skeleton">Feed unreachable.</p>`;
+    $("live-body").innerHTML = `<div class="empty">Live feed unreachable right now.</div>`;
+    $("cards").innerHTML = "";
+    return;
+  }
+  fatal.classList.remove("show");
+  const problems = [];
+  if (failed.length) problems.push("couldn't load " + failed.join(", "));
+  if (liveFailed) problems.push("the live feed didn't answer");
+  if (problems.length){
+    banner.textContent = "Partial data: " + problems.join("; ") +
+      ". Everything below is still the real feed — nothing is filled in.";
+    banner.classList.add("show");
+  } else {
+    banner.classList.remove("show");
+  }
+  renderChips(); renderCards(); renderHero();
+  if (liveFeed) renderLive(liveFeed);
+  else $("live-body").innerHTML =
+    `<div class="empty"><strong>Live feed didn't answer.</strong> ` +
+    `League fixtures below are still real; live scores will retry in 60 seconds.</div>`;
+  $("updated").textContent = "Updated " +
+    new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata", hour:"2-digit",
+      minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()) +
+    " IST · auto-refreshes every 60 seconds";
+}
+loadAll();
+setInterval(loadAll, 60000);
+</script>
+</body>
+</html>
