@@ -3,138 +3,225 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FootyPulse — EPL + ISL, live. Scores, next fixtures, last results in IST.</title>
-<meta name="description" content="Did my team win, what's live now, when's next? EPL, ISL, I-League and Europe's big leagues on one page, kickoffs in IST. Live data from TheSportsDB.">
+<title>FootyPulse — Premier League and ISL scores in IST</title>
+<meta name="description" content="Next fixture, last result and live scores for the Premier League, ISL, I-League and Europe's main leagues. Kickoffs in IST, data from TheSportsDB.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Reference comparison (mechanisms only, original code):
+   motionsites — dark cinematic field, liquid-glass panels, Instrument Serif italic
+     against Barlow, blur-in entrances. Fits a night-match broadcast feel.
+   Awwwards / template pack — type-as-hero, index list instead of card grid,
+     marquee ticker, cursor disc, masked line-rise. Fits scores as poster type.
+   prompt-motion — one shape morphing through states: the centre-circle ring
+     that becomes the countdown frame; score digits morph on change.
+   Rejected: WebGL/3D (no concept need, hurts phone LCP), sticky scroll story
+     (this is a tool people scan, not a story), bento (would invent hierarchy
+     the feed does not have), loader (scores should paint immediately). */
 :root{
-  --bg:#0A0A0B; --surface:#16181D; --surface2:#1E2128; --line:#262A33;
-  --text:#F5F5F4; --muted:#A1A1AA; --accent:#22C55E; --accent-dim:rgba(34,197,94,.14);
-  --radius:18px;
+  --pitch:#06120C; --pitch2:#0B1D13; --cream:#F3EFE3; --cream-dim:#B9BBA9;
+  --lime:#C8F04A; --line:rgba(243,239,227,.14); --glass:rgba(243,239,227,.055);
+  --ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0 8px}
-.logo{font-weight:800;letter-spacing:-.02em;font-size:1.15rem;color:var(--text);text-decoration:none}
-.logo .dot{color:var(--accent)}
-.navlinks{display:flex;gap:18px;font-size:.92rem}
-.navlinks a{color:var(--muted);text-decoration:none}
-.navlinks a:hover{color:var(--text)}
-h1{font-size:clamp(2.6rem,7.5vw,5.2rem);line-height:.98;letter-spacing:-.035em;margin:28px 0 14px;font-weight:850}
-h1 .green{color:var(--accent)}
-.lede{color:var(--muted);font-size:clamp(1.02rem,2.4vw,1.22rem);max-width:44rem;margin:0 0 10px}
-.lede strong{color:var(--text)}
-h2{font-size:1.35rem;letter-spacing:-.02em;margin:44px 0 14px}
-h2 .sub{display:block;font-size:.92rem;color:var(--muted);font-weight:400;letter-spacing:0;margin-top:4px}
-/* hero */
-.hero{position:relative;overflow:hidden;background:
-  radial-gradient(ellipse 60% 90% at 85% -10%,rgba(34,197,94,.20),transparent 60%),
-  linear-gradient(160deg,var(--surface2),var(--surface));
-  border:1px solid var(--line);border-radius:24px;padding:clamp(22px,4vw,40px);margin-top:26px}
-.hero::after{content:"";position:absolute;right:-90px;top:50%;width:320px;height:320px;
-  border:2px solid rgba(245,245,244,.10);border-radius:50%;transform:translateY(-50%);pointer-events:none}
-.hero::before{content:"";position:absolute;right:70px;top:0;bottom:0;width:2px;
-  background:rgba(245,245,244,.07);pointer-events:none}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-.pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 9px rgba(34,197,94,0)}}
-.hero-match{display:flex;align-items:center;gap:clamp(14px,4vw,44px);margin:20px 0 6px;flex-wrap:wrap;position:relative;z-index:1}
-.team{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-width:110px;flex:1}
-.team img{width:clamp(64px,12vw,96px);height:clamp(64px,12vw,96px);object-fit:contain;
-  background:rgba(245,245,244,.94);border-radius:50%;padding:10px}
-.team .name{font-weight:750;font-size:clamp(1.05rem,3vw,1.5rem);letter-spacing:-.02em}
-.vs{font-size:.95rem;font-weight:800;color:var(--muted);letter-spacing:.2em}
-.countdown{font-variant-numeric:tabular-nums;font-size:clamp(1.9rem,6vw,3.4rem);font-weight:850;
-  letter-spacing:-.03em;color:var(--accent);margin:10px 0 2px;position:relative;z-index:1}
-.countdown small{display:block;font-size:.82rem;font-weight:600;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--muted)}
-.hero-meta{color:var(--muted);position:relative;z-index:1}
-.hero-meta strong{color:var(--text)}
-/* live strip */
-.live-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.live-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
-.live-card .league{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.live-card .row{display:flex;justify-content:space-between;gap:12px;font-weight:650;margin-top:8px}
-.score{font-variant-numeric:tabular-nums;font-weight:850;transition:transform .45s cubic-bezier(.2,1.6,.4,1),color .45s}
-.score.morph{transform:scale(1.35);color:var(--accent)}
-.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);
-  padding:22px;color:var(--muted)}
-.empty strong{color:var(--text)}
-/* switcher */
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
-.chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);
-  border-radius:999px;padding:8px 16px;font:inherit;font-size:.92rem;font-weight:650;cursor:pointer;
-  transition:background .25s,color .25s,border-color .25s,transform .15s}
-.chip:hover{color:var(--text);transform:translateY(-1px)}
-.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#06130B}
-/* league cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-@media(max-width:400px){.grid{grid-template-columns:1fr}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-  padding:20px;transition:border-color .3s,box-shadow .3s,transform .3s}
-.card:hover{transform:translateY(-2px)}
-.card.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 18px 40px -24px rgba(34,197,94,.45)}
-.card.fav{box-shadow:inset 3px 0 0 var(--accent)}
-.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
-.card-head .code{font-weight:850;letter-spacing:.06em}
-.card-head .lname{color:var(--muted);font-size:.86rem;text-align:right}
-.label{font-size:.74rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
-.label:first-of-type{margin-top:0}
-.match{display:flex;align-items:center;gap:10px}
-.match img{width:34px;height:34px;object-fit:contain;background:rgba(245,245,244,.94);border-radius:50%;padding:4px;flex:none}
-.match .teams{font-weight:700;letter-spacing:-.01em}
-.match .score{margin-left:auto;font-size:1.25rem}
-.when{color:var(--muted);font-size:.92rem;margin-top:6px}
-.when strong{color:var(--accent);font-variant-numeric:tabular-nums}
-.star{appearance:none;border:1px solid var(--line);background:var(--surface2);color:var(--muted);
-  border-radius:999px;padding:4px 11px;font:inherit;font-size:.82rem;font-weight:650;cursor:pointer;margin-top:12px}
-.star:hover{color:var(--text)}
-.star[aria-pressed="true"]{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
-/* team search */
-.search{display:flex;gap:10px;flex-wrap:wrap}
-.search input{flex:1;min-width:220px;background:var(--surface);border:1px solid var(--line);
-  border-radius:12px;color:var(--text);font:inherit;padding:13px 16px}
-.search input::placeholder{color:var(--muted)}
-.btn{appearance:none;border:0;background:var(--accent);color:#06130B;font:inherit;font-weight:800;
-  border-radius:12px;padding:13px 22px;cursor:pointer;transition:transform .15s,filter .15s}
-.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.team-result{margin-top:16px}
-.banner{display:none;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);
-  color:#FCD34D;border-radius:12px;padding:13px 16px;margin:18px 0 0;font-size:.95rem}
-.banner.show{display:block}
-.error{display:none;background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.45);
-  color:#FCA5A5;border-radius:12px;padding:16px 18px;margin:18px 0 0}
-.error.show{display:block}
-.updated{color:var(--muted);font-size:.88rem;margin-top:12px;font-variant-numeric:tabular-nums}
-footer{margin-top:56px;border-top:1px solid var(--line);padding-top:22px;color:var(--muted);font-size:.92rem}
-footer strong{color:var(--text)}
-.skeleton{color:var(--muted)}
+body{margin:0;background:var(--pitch);color:var(--cream);
+  font-family:"Barlow",system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden}
+::selection{background:var(--lime);color:var(--pitch)}
+a{color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+/* floodlight field + grain */
+.field{position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(ellipse 90% 55% at 50% -12%,rgba(200,240,74,.16),transparent 60%),
+  radial-gradient(ellipse 60% 40% at 88% 30%,rgba(46,125,79,.35),transparent 65%),
+  linear-gradient(180deg,#08170E,var(--pitch) 55%,#040C07)}
+.field::after{content:"";position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,44px) 0}
+.mono{font-family:"IBM Plex Mono",monospace}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}
+/* nav */
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0}
+.logo{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--cream);text-decoration:none}
+.logo i{color:var(--lime);font-style:normal}
+.navlinks{display:flex;gap:22px;font-size:.95rem;font-weight:500}
+.navlinks a{color:var(--cream-dim);text-decoration:none;position:relative;overflow:hidden;display:inline-block}
+.navlinks a:hover{color:var(--cream)}
+@media(max-width:560px){.navlinks a:not(:last-child){display:none}}
+/* hero type */
+.kicker{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--lime)}
+h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(3.9rem,11.5vw,10.5rem);line-height:.86;letter-spacing:-.01em;margin:.12em 0 .18em}
+h1 .line{display:block;overflow:hidden}
+h1 .line>span{display:block;animation:rise 1.1s var(--ease) both}
+h1 .line:nth-child(2)>span{animation-delay:.09s}
+h1 .line:nth-child(3)>span{animation-delay:.18s}
+@keyframes rise{from{transform:translateY(112%);filter:blur(10px)}to{transform:none;filter:none}}
+h1 .serif{text-transform:none;color:var(--lime);letter-spacing:0}
+.lede{max-width:38rem;font-size:clamp(1.05rem,2.2vw,1.25rem);color:var(--cream-dim);margin:0 0 8px;
+  animation:blurIn 1s var(--ease) .35s both}
+.lede strong{color:var(--cream);font-weight:600}
+@keyframes blurIn{from{opacity:0;filter:blur(12px);transform:translateY(14px)}to{opacity:1;filter:none;transform:none}}
+/* ticker */
+.ticker{margin:34px calc(50% - 50vw) 0;border-block:1px solid var(--line);overflow:hidden;
+  padding:10px 0;transform:rotate(-.6deg);background:rgba(6,18,12,.6)}
+.ticker-track{display:flex;gap:0;width:max-content;animation:tick 36s linear infinite;
+  font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+  font-size:1.05rem;white-space:nowrap}
+.ticker-track span{padding:0 18px;color:var(--cream-dim)}
+.ticker-track b{color:var(--lime);font-weight:600}
+@keyframes tick{to{transform:translateX(-50%)}}
+/* glass hero match */
+.hero{position:relative;margin-top:44px;border:1px solid var(--line);border-radius:28px;
+  background:linear-gradient(160deg,rgba(243,239,227,.09),rgba(243,239,227,.03) 55%);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  padding:clamp(24px,4.5vw,52px);overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(243,239,227,.18),0 40px 80px -40px rgba(0,0,0,.7);
+  animation:blurIn 1s var(--ease) .45s both}
+.hero::before{content:"";position:absolute;right:-140px;top:50%;width:440px;height:440px;
+  border:1.5px solid rgba(243,239,227,.13);border-radius:50%;transform:translateY(-50%)}
+.hero::after{content:"";position:absolute;right:80px;top:0;bottom:0;width:1.5px;background:rgba(243,239,227,.08)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--lime);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(200,240,74,.5)}50%{box-shadow:0 0 0 9px rgba(200,240,74,0)}}
+.hero-match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(12px,4vw,48px);
+  margin:26px 0 8px;position:relative;z-index:1}
+.team{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.team img{width:clamp(72px,13vw,118px);height:clamp(72px,13vw,118px);object-fit:contain;
+  background:var(--cream);border-radius:50%;padding:13px}
+.team .name{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;text-transform:uppercase;
+  font-size:clamp(1.3rem,3.6vw,2.3rem);line-height:1;letter-spacing:.02em}
+.vs{font-family:"Instrument Serif";font-style:italic;font-size:clamp(1.4rem,3vw,2rem);color:var(--cream-dim)}
+.countdown{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;
+  font-size:clamp(2.6rem,8vw,5.4rem);line-height:1;color:var(--lime);margin:14px 0 6px;position:relative;z-index:1}
+.countdown small{display:block;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cream-dim);margin-bottom:8px}
+.hero-meta{color:var(--cream-dim);position:relative;z-index:1;font-size:1.02rem}
+.hero-meta strong{color:var(--cream)}
+/* sections */
+section{margin-top:72px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:22px;margin-bottom:8px}
+h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.02em;
+  font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:.95;margin:0}
+h2 .serif{color:var(--lime);text-transform:none}
+.sec-note{color:var(--cream-dim);max-width:26rem;font-size:.98rem;margin:0}
+/* live rows */
+.live-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+  padding:20px 6px;border-bottom:1px solid var(--line)}
+.live-row .league{grid-column:1/-1;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.74rem;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--lime)}
+.live-row .t{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;text-transform:uppercase;
+  font-size:clamp(1.25rem,3.4vw,2rem);line-height:1}
+.live-row .t.away{text-align:right}
+.score{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-weight:500;
+  font-size:clamp(1.6rem,4.5vw,2.6rem);color:var(--cream);transition:transform .5s var(--ease),color .5s}
+.score.morph{transform:scale(1.3);color:var(--lime)}
+.empty{border:1px dashed var(--line);border-radius:20px;padding:26px;color:var(--cream-dim);
+  background:var(--glass);backdrop-filter:blur(12px)}
+.empty strong{color:var(--cream)}
+.updated{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;color:var(--cream-dim);margin-top:14px}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}
+.chip{appearance:none;border:1px solid var(--line);background:transparent;color:var(--cream-dim);
+  border-radius:999px;padding:9px 18px;font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;
+  min-height:44px;transition:all .35s var(--ease)}
+.chip:hover{color:var(--cream);border-color:rgba(243,239,227,.4);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--pitch)}
+/* league index */
+.league-row{display:grid;grid-template-columns:150px 1fr 1fr;gap:clamp(16px,3vw,40px);
+  padding:28px 6px;border-bottom:1px solid var(--line);position:relative;
+  transition:background .4s var(--ease)}
+.league-row:hover{background:rgba(243,239,227,.03)}
+.league-row.selected{box-shadow:inset 3px 0 0 var(--lime)}
+.league-row.fav{background:linear-gradient(90deg,rgba(200,240,74,.07),transparent 55%)}
+.lcode{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(1.7rem,3.5vw,2.5rem);line-height:.95}
+.lname{color:var(--cream-dim);font-size:.9rem;margin-top:6px}
+.label{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--cream-dim);margin:0 0 10px}
+.match{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.match img{width:36px;height:36px;object-fit:contain;background:var(--cream);border-radius:50%;padding:4px;flex:none}
+.match .teams{font-weight:600;font-size:1.08rem}
+.match .score{font-size:1.5rem;margin-left:auto}
+.when{color:var(--cream-dim);font-size:.95rem;margin-top:7px}
+.when strong{color:var(--lime);font-weight:600}
+.star{appearance:none;border:1px solid var(--line);background:transparent;color:var(--cream-dim);
+  border-radius:999px;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;
+  margin-top:12px;min-height:36px;transition:all .3s var(--ease)}
+.star:hover{color:var(--cream);border-color:rgba(243,239,227,.45)}
+.star[aria-pressed="true"]{background:rgba(200,240,74,.14);border-color:var(--lime);color:var(--lime)}
+@media(max-width:820px){
+  .league-row{grid-template-columns:1fr;gap:18px}
+  .lcode{font-size:2rem}
+}
+/* search */
+.search{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.search input{flex:1;min-width:220px;background:var(--glass);border:1px solid var(--line);
+  border-radius:999px;color:var(--cream);font:inherit;font-size:1.05rem;padding:15px 24px;
+  backdrop-filter:blur(12px)}
+.search input::placeholder{color:var(--cream-dim)}
+.btn{appearance:none;border:0;background:var(--lime);color:var(--pitch);font:inherit;font-weight:700;
+  border-radius:999px;padding:15px 32px;cursor:pointer;min-height:52px;
+  transition:transform .35s var(--ease),filter .35s}
+.btn:hover{filter:brightness(1.07);transform:translateY(-2px)}
+.team-result{margin-top:10px}
+.banner,.error{display:none;border-radius:16px;padding:15px 20px;margin-top:22px;font-size:.98rem}
+.banner{background:rgba(245,180,60,.1);border:1px solid rgba(245,180,60,.4);color:#F5D48A}
+.error{background:rgba(240,90,90,.1);border:1px solid rgba(240,90,90,.4);color:#F3A9A9}
+.banner.show,.error.show{display:block}
+.skeleton{color:var(--cream-dim)}
+/* footer */
+footer{margin-top:90px;border-top:1px solid var(--line);padding:30px 0 44px;color:var(--cream-dim)}
+footer .big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+  font-size:clamp(3rem,10vw,8rem);line-height:.9;color:var(--cream);margin:0 0 18px}
+footer .big .serif{color:var(--lime);text-transform:none}
+footer p{max-width:52rem}
+footer strong{color:var(--cream)}
+/* cursor disc */
+.cursor{position:fixed;left:0;top:0;width:14px;height:14px;border-radius:50%;background:var(--lime);
+  pointer-events:none;z-index:50;mix-blend-mode:difference;transform:translate(-50%,-50%);
+  transition:width .3s var(--ease),height .3s var(--ease);display:none}
+@media(hover:hover) and (pointer:fine){.cursor{display:block}}
+.cursor.big{width:56px;height:56px}
+.reveal{opacity:0;filter:blur(10px);transform:translateY(22px);
+  transition:opacity .9s var(--ease),filter .9s var(--ease),transform .9s var(--ease)}
+.reveal.in{opacity:1;filter:none;transform:none}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal{opacity:1;filter:none;transform:none}
+  .cursor{display:none!important}
 }
 </style>
 </head>
 <body>
+<div class="field" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
 <div class="wrap">
   <nav>
-    <a class="logo" href="./">FootyPulse<span class="dot">.</span></a>
+    <a class="logo" href="./">Footy<i>Pulse</i></a>
     <div class="navlinks">
       <a href="#live">Live</a><a href="#leagues">Leagues</a><a href="#team">Team search</a>
       <a href="https://github.com/judd69/footypulse">GitHub</a>
     </div>
   </nav>
 
-  <h1>Did my team win?<br>What's live? <span class="green">When's next?</span></h1>
-  <p class="lede">Every football weekend in India asks the same three questions — and the answers
-  live in three different apps. FootyPulse puts the <strong>Premier League and the ISL first</strong>,
-  with the I-League and Europe's big leagues beside them, every kickoff in <strong>IST</strong>.</p>
+  <p class="kicker">Premier League · ISL · I-League · Europe — kickoffs in IST</p>
+  <h1 aria-label="Did my team win? What's live? When's next?">
+    <span class="line"><span>Did my team win?</span></span>
+    <span class="line"><span>What's live?</span></span>
+    <span class="line"><span class="serif">when's next?</span></span>
+  </h1>
+  <p class="lede">Three questions, usually three apps. This page keeps the
+  <strong>Premier League and the ISL at the top</strong>, the I-League and Europe's main
+  leagues below them, and every kickoff in <strong>IST</strong> — because a 20:00 kickoff
+  in London is a 01:30 alarm in Mumbai.</p>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
 
   <div id="banner" class="banner" role="status"></div>
   <div id="fatal" class="error" role="alert"></div>
@@ -144,40 +231,53 @@ footer strong{color:var(--text)}
     <div id="hero-body"><p class="skeleton">Loading the next fixture from TheSportsDB…</p></div>
   </section>
 
-  <h2 id="live">Live now
-    <span class="sub">Soccer only, filtered from TheSportsDB's all-sports livescore feed. Refreshes every 60 seconds.</span>
-  </h2>
-  <div id="live-body"><p class="skeleton">Checking what's live…</p></div>
-  <p class="updated" id="updated" aria-live="polite"></p>
+  <section id="live" class="reveal">
+    <div class="sec-head">
+      <h2>Live <span class="serif">now</span></h2>
+      <p class="sec-note">Soccer only. The feed returns every sport and ignores league
+      filters, so the filtering happens here. Refreshes every 60 seconds.</p>
+    </div>
+    <div id="live-body"><p class="skeleton">Checking what's live…</p></div>
+    <p class="updated" id="updated" aria-live="polite"></p>
+  </section>
 
-  <h2 id="leagues">Leagues
-    <span class="sub">Next fixture and last result per league. Star a team and its card stays highlighted on this device.</span>
-  </h2>
-  <div class="chips" id="chips" role="group" aria-label="Choose a league"></div>
-  <div class="grid" id="cards"><p class="skeleton">Loading leagues…</p></div>
+  <section id="leagues" class="reveal">
+    <div class="sec-head">
+      <h2>The <span class="serif">leagues</span></h2>
+      <p class="sec-note">Next fixture and last result for each league. Star a team and
+      its row stays marked on this device.</p>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Choose a league"></div>
+    <div id="cards"><p class="skeleton">Loading leagues…</p></div>
+  </section>
 
-  <h2 id="team">Team search
-    <span class="sub">Any soccer team in TheSportsDB — try East Bengal, Manchester United, Mohun Bagan.</span>
-  </h2>
-  <form class="search" id="team-form">
-    <input id="team-input" type="search" placeholder="Team name…" aria-label="Team name" autocomplete="off">
-    <button class="btn" type="submit">Search</button>
-  </form>
-  <div class="team-result" id="team-result" aria-live="polite"></div>
+  <section id="team" class="reveal">
+    <div class="sec-head">
+      <h2>Find a <span class="serif">team</span></h2>
+      <p class="sec-note">Any soccer team in TheSportsDB. East Bengal, Manchester United
+      and Mohun Bagan all work.</p>
+    </div>
+    <form class="search" id="team-form">
+      <input id="team-input" type="search" placeholder="Team name" aria-label="Team name" autocomplete="off">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    <div class="team-result" id="team-result" aria-live="polite"></div>
+  </section>
 
   <footer>
-    <p><strong>Honest data:</strong> scores and fixtures come from
-    <a href="https://www.thesportsdb.com">TheSportsDB</a> on its public test key, which returns
-    <strong>one next and one past event per league</strong> — so each card shows the feed's next
-    game, not a full fixture list, and nothing here is padded or invented. There is
-    <strong>no standings table</strong>: that endpoint returns empty on the test key. Live scores
-    are the provider feed, not official timing. Kickoffs are shown in IST (Asia/Kolkata) with UTC
-    beside them. If the feed is unreachable, this page says so instead of showing sample scores.</p>
-    <p>Built with Java (CLI + this page) by <a href="https://github.com/judd69">Jude Davies</a> ·
+    <p class="big">One page.<br><span class="serif">every weekend.</span></p>
+    <p><strong>About the data.</strong> Scores and fixtures come from
+    <a href="https://www.thesportsdb.com">TheSportsDB</a> on its public test key. That key
+    returns <strong>one next fixture and one past result per league</strong>, so each row
+    shows the feed's next game rather than a full fixture list. There is
+    <strong>no league table</strong> — the standings endpoint returns empty on the test key,
+    and inventing one would be worse than leaving it out. Live scores are the provider's
+    feed, not official timing. Kickoffs are shown in IST with UTC beside them. If the feed
+    cannot be reached, the page says so; it never falls back to sample scores.</p>
+    <p>Java CLI and this page, by <a href="https://github.com/judd69">Jude Davies</a> ·
     <a href="https://github.com/judd69/footypulse">github.com/judd69/footypulse</a></p>
   </footer>
 </div>
-
 <script>
 "use strict";
 const API = "https://www.thesportsdb.com/api/v1/json/123";
@@ -243,7 +343,7 @@ function badge(url, alt){
 function starBtn(team){
   const on = favourite === team;
   return `<button class="star" data-star="${esc(team)}" aria-pressed="${on}">` +
-    (on ? "★ Favourite" : "☆ Star " + esc(team)) + `</button>`;
+    (on ? "Favourite — tap to remove" : "Star " + esc(team)) + `</button>`;
 }
 function matchLine(e, showScore){
   const score = (e.intHomeScore != null && e.intAwayScore != null)
@@ -301,22 +401,22 @@ function renderLive(feed){
   if (!soccer.length){
     body.innerHTML = `<div class="empty"><strong>No live soccer right now.</strong>
       The feed returned ${feed.length} events across other sports (it ignores league
-      filters, so FootyPulse filters to soccer here) — when a game kicks off, it shows
-      in this strip within a minute.</div>`;
+      filters, so FootyPulse filters to soccer here) — when a game kicks off, it appears
+      here within a minute.</div>`;
     prevLiveScores = new Map();
     return;
   }
-  body.innerHTML = `<div class="live-strip">` + soccer.map(e => {
+  body.innerHTML = soccer.map(e => {
     const key = e.idEvent || (e.strHomeTeam + "v" + e.strAwayTeam);
     const score = `${e.intHomeScore ?? "–"}-${e.intAwayScore ?? "–"}`;
     const changed = prevLiveScores.has(key) && prevLiveScores.get(key) !== score;
     prevLiveScores.set(key, score);
     const minute = e.strProgress ? esc(e.strProgress) + "'" : esc(e.strStatus || "");
-    return `<div class="live-card"><div class="league">● Live · ${esc(e.strLeague || "")} ${minute}</div>
-      <div class="row"><span>${esc(e.strHomeTeam)}</span>
+    return `<div class="live-row"><div class="league">Live · ${esc(e.strLeague || "")} ${minute}</div>
+      <span class="t">${esc(e.strHomeTeam)}</span>
       <span class="score${changed ? " morph" : ""}">${esc(score)}</span>
-      <span>${esc(e.strAwayTeam)}</span></div></div>`;
-  }).join("") + `</div>`;
+      <span class="t away">${esc(e.strAwayTeam)}</span></div>`;
+  }).join("");
 }
 
 /* ---------------- league cards ---------------- */
@@ -342,23 +442,22 @@ function renderCards(){
   const shown = LEAGUES.filter(l => selected === "ALL" || l.code === selected);
   $("cards").innerHTML = shown.map(l => {
     const d = leagueData.get(l.code);
-    if (!d) return `<article class="card"><div class="card-head">
-      <span class="code">${l.code}</span><span class="lname">${esc(l.name)}</span></div>
-      <p class="skeleton">Couldn't load this league from the feed.</p></article>`;
+    if (!d) return `<article class="league-row"><div><div class="lcode">${l.code}</div>
+      <div class="lname">${esc(l.name)}</div></div>
+      <p class="skeleton">This league did not load from the feed.</p><div></div></article>`;
     const next = d.next[0], past = d.past[0];
     const fav = involvesFavourite(next) || involvesFavourite(past);
-    return `<article class="card${selected === l.code ? " selected" : ""}${fav ? " fav" : ""}">
-      <div class="card-head"><span class="code">${l.code}</span>
-      <span class="lname">${esc(l.name)}</span></div>
-      <div class="label">Next fixture</div>
+    return `<article class="league-row${selected === l.code ? " selected" : ""}${fav ? " fav" : ""}">
+      <div><div class="lcode">${l.code}</div><div class="lname">${esc(l.name)}</div></div>
+      <div><div class="label">Next fixture</div>
       ${next ? matchLine(next, false) +
         `<div class="when"><strong>${esc(kickoffLabel(next))}</strong>${metaLine(next)}</div>` +
         starBtn(next.strHomeTeam) + " " + starBtn(next.strAwayTeam)
-        : `<div class="when">No next fixture in the feed right now.</div>`}
-      <div class="label">Last result</div>
+        : `<div class="when">No next fixture in the feed right now.</div>`}</div>
+      <div><div class="label">Last result</div>
       ${past ? matchLine(past, true) +
         `<div class="when">${esc(kickoffLabel(past))}${metaLine(past)}</div>`
-        : `<div class="when">No past result in the feed right now.</div>`}
+        : `<div class="when">No past result in the feed right now.</div>`}</div>
     </article>`;
   }).join("");
   wireStars($("cards"));
@@ -393,20 +492,20 @@ $("team-form").addEventListener("submit", async ev => {
       getJson("/eventsnext.php?id=" + team.idTeam).then(eventsOf),
       getJson("/eventslast.php?id=" + team.idTeam).then(eventsOf)
     ]);
-    box.innerHTML = `<article class="card">
-      <div class="card-head"><span class="code">${esc(team.strTeam)}</span>
-      <span class="lname">${esc(team.strLeague || "")}</span></div>
+    box.innerHTML = `<article class="league-row">
+      <div><div class="lcode">${esc(team.strTeam)}</div>
+      <div class="lname">${esc(team.strLeague || "")}</div></div><div>
       <div class="match">${badge(team.strBadge, team.strTeam)}
         <span class="teams">${esc(team.strStadium || "")}${team.strCountry ? ", " + esc(team.strCountry) : ""}</span></div>
-      ${starBtn(team.strTeam)}
-      <div class="label">Next fixture</div>
+      ${starBtn(team.strTeam)}</div>
+      <div><div class="label">Next fixture</div>
       ${next[0] ? matchLine(next[0], false) +
         `<div class="when"><strong>${esc(kickoffLabel(next[0]))}</strong>${metaLine(next[0])}</div>`
-        : `<div class="when">No next fixture in the feed right now.</div>`}
-      <div class="label">Last result</div>
+        : `<div class="when">No next fixture in the feed right now.</div>`}</div>
+      <div><div class="label">Last result</div>
       ${last[0] ? matchLine(last[0], true) +
         `<div class="when">${esc(kickoffLabel(last[0]))}${metaLine(last[0])}</div>`
-        : `<div class="when">No past result in the feed right now.</div>`}
+        : `<div class="when">No past result in the feed right now.</div>`}</div>
     </article>`;
     wireStars(box);
   } catch (err) {
@@ -467,6 +566,32 @@ async function loadAll(){
       minute:"2-digit", second:"2-digit", hour12:false}).format(new Date()) +
     " IST · auto-refreshes every 60 seconds";
 }
+
+/* ticker: league names as motion, real content only */
+(function(){
+  const items = LEAGUES.map(l => `<span><b>${l.code}</b> ${esc(l.name)}</span>`).join("");
+  $("ticker").innerHTML = items + items;
+})();
+/* cursor disc (fine pointers only, reduced-motion safe via CSS) */
+(function(){
+  const c = $("cursor"); if (!c) return;
+  let x=innerWidth/2,y=innerHeight/2,tx=x,ty=y;
+  addEventListener("pointermove",e=>{tx=e.clientX;ty=e.clientY},{passive:true});
+  (function loop(){ x+=(tx-x)*.16; y+=(ty-y)*.16;
+    c.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
+    requestAnimationFrame(loop); })();
+  document.addEventListener("pointerover",e=>{
+    c.classList.toggle("big", !!e.target.closest("a,button,input,.league-row"));
+  });
+})();
+/* blur-in reveals, once */
+(function(){
+  const io = new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}
+  }),{threshold:.12});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+})();
+
 loadAll();
 setInterval(loadAll, 60000);
 </script>
